@@ -1,0 +1,270 @@
+import streamlit as st
+import numpy as np
+import joblib
+import matplotlib.pyplot as plt
+from tensorflow.keras.models import load_model
+
+# ==========================
+# CONFIGURACION
+# ==========================
+
+st.set_page_config(page_title="Predicción de Estrés", layout="centered")
+
+# ==========================
+# CARGAR MODELO
+# ==========================
+
+model = load_model("modelo_estres22.keras")
+scaler = joblib.load("scaler_estres22.pkl")
+
+try:
+    media_estres = joblib.load("media_estres.pkl")
+except:
+    media_estres = 3
+
+# ==========================
+# MAPAS
+# ==========================
+
+semestre_map = {
+    "1º-2º": 1,
+    "3º-4º": 2,
+    "5º-6º": 3,
+    "7º-8º": 4,
+    "9º-10º": 5
+}
+
+semestre_labels = {v: k for k, v in semestre_map.items()}
+
+# ==========================
+# TITULO
+# ==========================
+
+st.title("Sistema de Predicción de Estrés Académico")
+st.write("Análisis del estado actual del estudiante")
+
+# ==========================
+# INPUTS PRINCIPALES
+# ==========================
+
+st.subheader("Datos del estudiante")
+
+nivel_estudio = st.selectbox("Nivel de estudio", ["Ingenieria", "Licenciatura"])
+
+# 🔥 Semestre debajo (como pediste)
+semestre_label = st.radio(
+    "Semestre actual",
+    list(semestre_map.keys()),
+    horizontal=True
+)
+
+semestre_actual = semestre_map[semestre_label]
+
+# ==========================
+# OPCIONES
+# ==========================
+
+st.subheader("Opciones")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    ver_perfil = st.checkbox("Perfil", True)
+    ver_comparacion = st.checkbox("Comparación", True)
+
+with col2:
+    ver_recomendaciones = st.checkbox("Recomendaciones", True)
+
+with col3:
+    activar_proyeccion = st.checkbox("Proyección a futuro", False)
+
+# ==========================
+# PROYECCION
+# ==========================
+
+if activar_proyeccion:
+
+    opciones_futuras = [
+        s for s in semestre_map.keys()
+        if semestre_map[s] > semestre_actual
+    ]
+
+    if opciones_futuras:
+        semestre_final_label = st.radio(
+            "Proyectar hasta",
+            opciones_futuras,
+            horizontal=True
+        )
+        semestre_objetivo = semestre_map[semestre_final_label]
+    else:
+        st.warning("No hay semestres futuros disponibles")
+        semestre_objetivo = semestre_actual
+
+# ==========================
+# VARIABLES
+# ==========================
+
+st.subheader("Variables académicas")
+
+presion = st.slider("Presión por tareas", 1, 5, 3)
+abrumado = st.slider("Abrumado por tareas", 1, 5, 3)
+ansiedad = st.slider("Ansiedad en exámenes", 1, 5, 3)
+tiempo = st.slider("Falta de tiempo", 1, 5, 3)
+cansancio = st.slider("Cansancio académico", 1, 5, 3)
+sueno = st.slider("Dormir poco", 1, 5, 3)
+concentracion = st.slider("Dificultad de concentración", 1, 5, 3)
+celular = st.slider("Uso de celular", 1, 5, 3)
+estado_animo = st.slider("Estado de ánimo afectado", 1, 5, 3)
+
+# ==========================
+# VALIDACION
+# ==========================
+
+def datos_validos():
+    valores = [
+        presion, abrumado, ansiedad, tiempo,
+        cansancio, sueno, concentracion,
+        celular, estado_animo
+    ]
+    return all(v is not None for v in valores)
+
+# ==========================
+# BOTON
+# ==========================
+
+if st.button("Analizar"):
+
+    if not datos_validos():
+        st.error("N/g - Datos incompletos")
+        st.stop()
+
+    nivel_estudio_num = 0 if nivel_estudio == "Ingenieria" else 1
+
+    # ==========================
+    # PREDICCION ACTUAL
+    # ==========================
+
+    datos = np.array([[
+        nivel_estudio_num,
+        semestre_actual,
+        presion,
+        abrumado,
+        ansiedad,
+        tiempo,
+        cansancio,
+        sueno,
+        concentracion,
+        celular,
+        estado_animo
+    ]])
+
+    datos_scaled = scaler.transform(datos)
+    estres_actual = model.predict(datos_scaled)[0][0]
+
+    # ==========================
+    # RESULTADO
+    # ==========================
+
+    st.subheader("Resultado actual")
+    st.write(f"Nivel de estrés: {estres_actual:.2f}")
+
+    # ==========================
+    # PERFIL
+    # ==========================
+
+    if ver_perfil:
+        if estres_actual > 4:
+            st.error("Alto riesgo")
+        elif estres_actual > 3:
+            st.warning("Estrés moderado")
+        else:
+            st.success("Estable")
+
+    # ==========================
+    # COMPARACION
+    # ==========================
+
+    if ver_comparacion:
+        if estres_actual > media_estres:
+            st.warning("Por encima del promedio")
+        else:
+            st.success("Por debajo del promedio")
+
+    # ==========================
+    # RECOMENDACIONES
+    # ==========================
+
+    if ver_recomendaciones:
+        st.subheader("Recomendaciones")
+
+        if sueno >= 4:
+            st.write("- Mejorar hábitos de sueño")
+
+        if celular >= 4:
+            st.write("- Reducir uso del celular")
+
+        if cansancio >= 4:
+            st.write("- Incorporar descansos")
+
+        if ansiedad >= 4:
+            st.write("- Técnicas de relajación")
+
+    # ==========================
+    # PROYECCION (CON GRAFICA INTEGRADA)
+    # ==========================
+
+    if activar_proyeccion:
+
+        st.subheader("Proyección futura")
+
+        estres_proyeccion = [estres_actual]
+        labels = [semestre_labels[semestre_actual]]
+
+        for sem in range(semestre_actual + 1, semestre_objetivo + 1):
+
+            datos_f = np.array([[
+                nivel_estudio_num,
+                sem,
+                presion,
+                abrumado,
+                ansiedad,
+                tiempo,
+                cansancio,
+                sueno,
+                concentracion,
+                celular,
+                estado_animo
+            ]])
+
+            datos_f = scaler.transform(datos_f)
+            pred = model.predict(datos_f)[0][0]
+
+            estres_proyeccion.append(pred)
+            labels.append(semestre_labels[sem])
+
+        # TEXTO
+        for lbl, val in zip(labels, estres_proyeccion):
+            st.write(f"{lbl}: {val:.2f}")
+
+        # 🔥 GRAFICA AUTOMATICA (SIN CHECKBOX)
+        plt.figure()
+        x = range(len(labels))
+
+        plt.plot(x, estres_proyeccion, marker='o')
+        plt.xticks(x, labels, rotation=30)
+
+        plt.xlabel("Semestres")
+        plt.ylabel("Nivel de estrés")
+
+        st.pyplot(plt)
+
+        # ==========================
+        # CONCLUSION
+        # ==========================
+
+        if estres_proyeccion[-1] > estres_actual:
+            st.error("Tendencia: aumento del estrés")
+        elif estres_proyeccion[-1] < estres_actual:
+            st.success("Tendencia: mejora")
+        else:
+            st.warning("Tendencia: estabilidad")
