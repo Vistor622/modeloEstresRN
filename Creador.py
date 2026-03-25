@@ -183,28 +183,7 @@ plt.ylabel("Predicho")
 plt.grid()
 plt.show()
 
-# 4. HISTOGRAMA DE ERRORES (RESIDUOS)
-residuos = y_test - y_pred
-
-plt.figure()
-plt.hist(residuos, bins=20)
-plt.title("Distribución de errores")
-plt.xlabel("Error (real - predicho)")
-plt.ylabel("Frecuencia")
-plt.grid()
-plt.show()
-
-# 5. RESIDUOS VS PREDICHO
-plt.figure()
-plt.scatter(y_pred, residuos)
-plt.axhline(0)
-plt.title("Residuos vs Predicho")
-plt.xlabel("Predicho")
-plt.ylabel("Error")
-plt.grid()
-plt.show()
-
-# 6. MATRIZ DE CORRELACIÓN
+# 4. MATRIZ DE CORRELACIÓN
 plt.figure()
 corr = df.corr(numeric_only=True)
 plt.imshow(corr)
