@@ -10,21 +10,9 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense
 from tensorflow.keras.callbacks import EarlyStopping
 
-# ==========================
-# 1. CARGAR CSV
-# ==========================
-
 df = pd.read_csv("estres_estudiantes100.csv")
 
-# ==========================
-# 2. LIMPIAR COLUMNAS
-# ==========================
-
 df.columns = df.columns.str.strip().str.replace("\n", "").str.replace('"', '')
-
-# ==========================
-# 3. ELIMINAR COLUMNAS INUTILES
-# ==========================
 
 df = df.drop(columns=[
     "ID",
@@ -36,10 +24,6 @@ df = df.drop(columns=[
 ], errors='ignore')
 
 df = df.dropna()
-
-# ==========================
-# 4. MAPEO
-# ==========================
 
 df["Nivel de estudio"] = df["Nivel de estudio"].map({
     "Ingenieria": 0,
@@ -56,55 +40,29 @@ semestre_map = {
 
 df["Semestre"] = df["¿En qué semestre te encuentras actualmente?"].map(semestre_map)
 
-# ==========================
-# 5. TARGET
-# ==========================
-
 target_col = df.columns[-1]
-
-# ==========================
-# CALCULAR PROMEDIO REAL
-# ==========================
 
 media_estres = df[target_col].mean()
 
-# guardar
 joblib.dump(media_estres, "media_estres.pkl")
 
 print("Media de estrés guardada:", media_estres)
-# 🔥 AQUI ESTA EL CAMBIO CLAVE
-# Creamos "estres futuro simulado"
 
 df["estres_futuro"] = df[target_col] + (df["Semestre"] * 0.1)
-
-# limitar entre 1 y 5
 df["estres_futuro"] = df["estres_futuro"].clip(1, 5)
-
-# ==========================
-# 6. FEATURES
-# ==========================
 
 X = df.drop(columns=[target_col, "estres_futuro", "¿En qué semestre te encuentras actualmente?"])
 y = df["estres_futuro"]
 
-# ==========================
-# 7. ESCALAR
-# ==========================
-
 scaler = MinMaxScaler()
 X_scaled = scaler.fit_transform(X)
 
-# ==========================
-# 8. SPLIT
-# ==========================
 
 X_train, X_test, y_train, y_test = train_test_split(
     X_scaled, y, test_size=0.2, random_state=42
 )
 
-# ==========================
-# 9. MODELO
-# ==========================
+
 
 model = Sequential([
     Dense(32, activation='relu', input_shape=(X.shape[1],)),
@@ -119,19 +77,11 @@ model.compile(
     metrics=['mae']
 )
 
-# ==========================
-# 10. EARLY STOPPING
-# ==========================
-
 early_stop = EarlyStopping(
     monitor='val_loss',
     patience=10,
     restore_best_weights=True
 )
-
-# ==========================
-# 11. ENTRENAMIENTO
-# ==========================
 
 history = model.fit(
     X_train, y_train,
@@ -142,16 +92,8 @@ history = model.fit(
 )
 
 
-# ==========================
-# 🔥 12. PREDICCIONES
-# ==========================
 y_pred = model.predict(X_test).flatten()
 
-# ==========================
-# 🔥 13. GRAFICAS
-# ==========================
-
-# 1. LOSS
 plt.figure()
 plt.plot(history.history["loss"], label="Train Loss")
 plt.plot(history.history["val_loss"], label="Val Loss")
@@ -162,7 +104,6 @@ plt.legend()
 plt.grid()
 plt.show()
 
-# 2. MAE
 plt.figure()
 plt.plot(history.history["mae"], label="Train MAE")
 plt.plot(history.history["val_mae"], label="Val MAE")
@@ -173,7 +114,6 @@ plt.legend()
 plt.grid()
 plt.show()
 
-# 3. REAL VS PREDICHO
 plt.figure()
 plt.scatter(y_test, y_pred)
 plt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()])
@@ -183,7 +123,6 @@ plt.ylabel("Predicho")
 plt.grid()
 plt.show()
 
-# 4. MATRIZ DE CORRELACIÓN
 plt.figure()
 corr = df.corr(numeric_only=True)
 plt.imshow(corr)
@@ -193,9 +132,6 @@ plt.yticks(range(len(corr.columns)), corr.columns)
 plt.title("Matriz de correlación")
 plt.show()
 
-# ==========================
-# 14. GUARDAR
-# ==========================
 model.save("modelo_estres3.keras")
 joblib.dump(scaler, "scaler_estres3.pkl")
 

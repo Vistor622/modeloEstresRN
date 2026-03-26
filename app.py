@@ -4,29 +4,18 @@ import joblib
 import matplotlib.pyplot as plt
 from tensorflow.keras.models import load_model
 
-# ==========================
-# CONFIGURACION
-# ==========================
-
 st.set_page_config(
     page_title="Predicción de Estrés",
     layout="centered",
     initial_sidebar_state="expanded"
 )
 
-# ==========================
-# TEMA (SWITCH)
-# ==========================
-
 if "dark_mode" not in st.session_state:
-    st.session_state.dark_mode = False  # claro por defecto
+    st.session_state.dark_mode = False 
 
 dark_mode = st.sidebar.toggle("Modo oscuro", value=st.session_state.dark_mode)
 st.session_state.dark_mode = dark_mode
 
-# ==========================
-# ESTILOS
-# ==========================
 
 if dark_mode:
     st.markdown("""
@@ -304,10 +293,6 @@ else:
     </style>
     """, unsafe_allow_html=True)
 
-# ==========================
-# CARGAR MODELO
-# ==========================
-
 model = load_model("modelo_estres22.keras")
 scaler = joblib.load("scaler_estres22.pkl")
 
@@ -315,10 +300,6 @@ try:
     media_estres = joblib.load("media_estres.pkl")
 except:
     media_estres = 3
-
-# ==========================
-# MAPAS
-# ==========================
 
 semestre_map = {
     "1º-2º": 1,
@@ -329,10 +310,6 @@ semestre_map = {
 }
 
 semestre_labels = {v: k for k, v in semestre_map.items()}
-
-# ==========================
-# SIDEBAR
-# ==========================
 
 st.sidebar.title("Configuración")
 
@@ -355,10 +332,6 @@ ver_comparacion = st.sidebar.checkbox("Comparación", True)
 ver_recomendaciones = st.sidebar.checkbox("Recomendaciones", True)
 activar_proyeccion = st.sidebar.checkbox("Proyección", False)
 
-# ==========================
-# PROYECCION CONFIG
-# ==========================
-
 if activar_proyeccion:
 
     opciones_futuras = [
@@ -375,10 +348,6 @@ if activar_proyeccion:
     else:
         semestre_objetivo = semestre_actual
 
-# ==========================
-# HEADER
-# ==========================
-
 st.markdown('<div class="card">', unsafe_allow_html=True)
 st.title("Sistema de Predicción de Estrés Académico")
 st.write("Evaluación del estado del estudiante basada en variables académicas")
@@ -394,10 +363,6 @@ Por favor, responda las siguientes preguntas de manera honesta, basándose en su
 Seleccione la opción que mejor describa su experiencia.
 """)
 st.markdown('</div>', unsafe_allow_html=True)
-
-# ==========================
-# VARIABLES (FORMATO ENCUESTA PRO)
-# ==========================
 
 st.markdown('<div class="card">', unsafe_allow_html=True)
 st.subheader("Cuestionario")
@@ -449,10 +414,6 @@ estado_animo = st.slider(
 
 st.markdown('</div>', unsafe_allow_html=True)
 
-# ==========================
-# VALIDACION
-# ==========================
-
 def datos_validos():
     valores = [
         presion, abrumado, ansiedad, tiempo,
@@ -460,10 +421,6 @@ def datos_validos():
         celular, estado_animo
     ]
     return all(v is not None for v in valores)
-
-# ==========================
-# BOTON
-# ==========================
 
 if st.button("Analizar"):
 
@@ -489,10 +446,6 @@ if st.button("Analizar"):
 
     datos_scaled = scaler.transform(datos)
     estres_actual = model.predict(datos_scaled)[0][0]
-
-    # ==========================
-    # RESULTADO
-    # ==========================
 
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.subheader("Resultado")
@@ -526,10 +479,6 @@ if st.button("Analizar"):
             st.write("Aplicar técnicas de relajación")
 
     st.markdown('</div>', unsafe_allow_html=True)
-
-    # ==========================
-    # PROYECCION
-    # ==========================
 
     if activar_proyeccion:
 
@@ -565,16 +514,13 @@ if st.button("Analizar"):
             st.write(f"{lbl}: {val:.2f}")
 
         plt.figure()
-        # ==========================
-        # ESTILO SEGÚN TEMA
-        # ==========================
 
         if dark_mode:
             plt.style.use("dark_background")
 
             fig, ax = plt.subplots()
-            fig.patch.set_facecolor("#1e293b")  # fondo de la figura
-            ax.set_facecolor("#1e293b")         # fondo del área
+            fig.patch.set_facecolor("#1e293b")  
+            ax.set_facecolor("#1e293b")         
 
             ax.spines['bottom'].set_color('#94a3b8')
             ax.spines['left'].set_color('#94a3b8')
